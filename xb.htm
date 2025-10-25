@@ -1,0 +1,270 @@
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=0" name="viewport">
+    <meta content="yes" name="apple-mobile-web-app-capable">
+    <meta content="yes" name="apple-touch-fullscreen">
+    <meta content="black" name="apple-mobile-web-app-status-bar-style">
+    <meta content="320" name="MobileOptimized">
+    <title>加载中...</title>
+    <style>
+        .content {
+            height: 100%;
+            width: 100%;
+            position: fixed;
+            left: -2px;
+            top: -2px;
+        }
+        .loading {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 18px;
+            color: #333;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 10px;
+        }
+        .hacker-container {
+            display: none;
+        }
+        .hacker-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: #000;
+            z-index: 1;
+        }
+        .center-text {
+            position: fixed;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #0f0;
+            font-size: 13px;
+            font-family: "Consolas", "Monaco", monospace;
+            z-index: 2;
+            text-shadow: 0 0 10px #0f0, 0 0 20px #0f0;
+            line-height: 1.2;
+            text-align: center;
+            width: 90%;
+            max-width: 600px;
+        }
+        .first-line {
+            top: 50%;
+            margin-top: -36px;
+        }
+        .second-line {
+            top: 50%;
+            margin-top: 6px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="loading">正在验证白名单...</div>
+    <div class="hacker-container">
+        <canvas id="hacker-bg" class="hacker-bg"></canvas>
+        <div class="center-text first-line">加白联系小布✈️@XiaoBuZL</div>
+        <div class="center-text second-line">购买客服台联系小布✈️@XiaoBuZL</div>
+    </div>
+    
+    <script>
+        // 远程JSON白名单URL
+        const WHITELIST_URL = "https://fh.xiaobut.top/jk.php";
+        
+        // 获取白名单函数
+        async function fetchWhitelist() {
+            try {
+                const response = await fetch(WHITELIST_URL);
+                if (!response.ok) {
+                    throw new Error('网络响应不正常');
+                }
+                const whitelistData = await response.json();
+                return whitelistData;
+            } catch (error) {
+                console.error('获取白名单失败:', error);
+                return null;
+            }
+        }
+        
+        // 检查域名是否在白名单中
+        function isDomainAllowed(url, whitelist) {
+            if (!whitelist || !Array.isArray(whitelist)) {
+                return false;
+            }
+            
+            try {
+                const urlObj = new URL(url);
+                const domain = urlObj.hostname;
+                
+                return whitelist.some(allowedDomain => 
+                    domain === allowedDomain || 
+                    domain.endsWith("." + allowedDomain)
+                );
+            } catch (e) {
+                console.error('URL解析错误:', e);
+                return false;
+            }
+        }
+        
+        // 初始化黑客页面动画
+        function initHackerAnimation() {
+            const canvas = document.getElementById('hacker-bg');
+            const ctx = canvas.getContext('2d');
+            
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789{}[]();,:=+*-/';
+            const columns = [];
+            const columnWidth = 16;
+            const charSize = 16;
+            const columnCount = Math.floor(canvas.width / columnWidth);
+
+            for (let i = 0; i < columnCount; i++) {
+                const length = 3 + Math.random() * 15;
+                const charsInColumn = [];
+                for (let j = 0; j < length; j++) {
+                    charsInColumn.push(Math.floor(Math.random() * chars.length));
+                }
+                
+                columns.push({
+                    x: i * columnWidth,
+                    y: Math.random() * -canvas.height,
+                    speed: 2 + Math.random() * 5,
+                    chars: charsInColumn,
+                    headBrightness: 1,
+                });
+            }
+
+            function draw() {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                ctx.font = `${charSize}px Consolas, Monaco, monospace`;
+
+                columns.forEach(column => {
+                    column.chars.forEach((charIndex, index) => {
+                        const brightness = Math.max(0.3, column.headBrightness - index * 0.1);
+                        ctx.fillStyle = `rgba(0, 255, 0, ${brightness})`;
+                        
+                        const char = chars[charIndex];
+                        const yPos = column.y + index * charSize;
+                        ctx.fillText(char, column.x, yPos);
+                    });
+
+                    column.y += column.speed;
+                    column.headBrightness = Math.sin(Date.now() * 0.001 + column.x) * 0.2 + 0.8;
+
+                    if (column.y > canvas.height + column.chars.length * charSize) {
+                        column.y = Math.random() * -200;
+                        column.speed = 2 + Math.random() * 5;
+                        column.chars = column.chars.map(() => Math.floor(Math.random() * chars.length));
+                    }
+
+                    if (Math.random() > 0.9) {
+                        const randomIndex = Math.floor(Math.random() * column.chars.length);
+                        column.chars[randomIndex] = Math.floor(Math.random() * chars.length);
+                    }
+                });
+
+                requestAnimationFrame(draw);
+            }
+
+            draw();
+        }
+        
+        // 显示非白名单用户页面
+        function showNonWhitelistPage() {
+            document.title = "✈️@XiaoBuZL";
+            document.querySelector('.loading').style.display = 'none';
+            document.querySelector('.hacker-container').style.display = 'block';
+            initHackerAnimation();
+        }
+        
+        // 显示正常内容
+        function showContent(url) {
+            document.title = "官方页面";
+            document.querySelector('.loading').style.display = 'none';
+            const html = `<iframe class="content" onload="bindMouseWhee(this)" src="${url}"></iframe>`;
+            document.body.innerHTML += html;
+        }
+        
+        // 主处理函数
+        async function processUrl() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const encodedParam = urlParams.get('s');
+            
+            if (!encodedParam) {
+                console.log("没有URL参数");
+                showNonWhitelistPage();
+                return;
+            }
+            
+            try {
+                const trueurl = atob(encodedParam);
+                
+                if (!trueurl.includes("http")) {
+                    console.log("URL格式不正确");
+                    showNonWhitelistPage();
+                    return;
+                }
+                
+                // 获取远程白名单
+                const whitelist = await fetchWhitelist();
+                
+                if (!whitelist) {
+                    console.log("无法获取白名单");
+                    showNonWhitelistPage();
+                    return;
+                }
+                
+                console.log("使用的白名单:", whitelist);
+                
+                if (isDomainAllowed(trueurl, whitelist)) {
+                    showContent(trueurl);
+                    console.log("加载URL:", trueurl);
+                } else {
+                    console.log("域名不在白名单中:", trueurl);
+                    showNonWhitelistPage();
+                }
+            } catch (e) {
+                console.error("处理URL时出错:", e);
+                showNonWhitelistPage();
+            }
+        }
+        
+        // 鼠标滚轮处理函数
+        var firefox = navigator.userAgent.indexOf('Firefox') != -1;
+        function MouseWheel(e, doc) {
+            e.preventDefault && e.preventDefault(), e.returnValue = false;
+            var up = firefox && e.detail < 0 || e.wheelDelta > 0;
+            doc.body.scrollTop = doc.documentElement.scrollTop += up ? -50 : 50;
+        }
+        
+        function bindMouseWhee(ifr) {
+            try {
+                var doc = ifr.contentWindow.document;
+                firefox ? doc.addEventListener('DOMMouseScroll', function (e) {
+                    MouseWheel(e, doc)
+                }, false) : (doc.onmousewheel = function (e) {
+                    MouseWheel(e || ifr.contentWindow.event, doc)
+                });
+            } catch (e) {
+                console.error('绑定滚轮事件错误:', e);
+            }
+        }
+        
+        // 启动处理
+        processUrl();
+    </script>
+</body>
+</html>
